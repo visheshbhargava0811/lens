@@ -5,11 +5,14 @@ from the process environment, so settings are exported there at startup.
 """
 
 import os
+from functools import lru_cache
+from typing import Any
+from uuid import UUID
 
 import langsmith
 from langsmith import Client, traceable
 
-from lens.core.settings import Settings
+from lens.core.settings import Settings, get_settings
 
 
 def configure_tracing(settings: Settings) -> bool:
@@ -26,6 +29,17 @@ def configure_tracing(settings: Settings) -> bool:
         # including LangGraph's own tracer (it uses this global client).
         langsmith.configure(client=Client(hide_inputs=mask_any, hide_outputs=mask_any))
     return enabled
+
+
+@lru_cache
+def _project_id(name: str) -> UUID:
+    return UUID(str(Client().read_project(project_name=name).id))
+
+
+def create_feedback(run_id: Any, key: str, **kwargs: Any) -> None:
+    """Run-level feedback in the configured project. LangSmith deprecated run feedback without
+    session_id (the project id), and a RunTree does not carry it, so it is looked up once by name."""
+    Client().create_feedback(run_id, key=key, session_id=_project_id(get_settings().langsmith_project), **kwargs)
 
 
 @traceable(name="lens.tracing_smoke", run_type="chain", tags=["graph:none", "smoke"])

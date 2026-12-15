@@ -82,9 +82,7 @@ def memory_pass(now: datetime) -> dict[str, Any]:
 
 def llmops_pass(now: datetime) -> dict[str, Any]:
     """Online evaluators on sampled Ask turns, then failed guard runs into the annotation queue."""
-    from langsmith import Client
-
-    from lens.core.tracing import configure_tracing
+    from lens.core.tracing import configure_tracing, create_feedback
     from lens.llm.client import structured
     from lens.ops import annotation, online_eval
 
@@ -94,7 +92,7 @@ def llmops_pass(now: datetime) -> dict[str, Any]:
     out: dict[str, Any] = {}
     try:
         with Session(get_engine()) as session, session.begin():
-            out["online_eval"] = online_eval.run(session, structured, now, feedback=Client().create_feedback)
+            out["online_eval"] = online_eval.run(session, structured, now, feedback=create_feedback)
     except Exception as e:
         log.warning("llmops.online_eval_failed", error=f"{type(e).__name__}: {e}"[:300])
     try:

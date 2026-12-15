@@ -67,7 +67,7 @@ services:
       QDRANT_URL: http://qdrant:6333
       APP_ENV: dev
       LOG_LEVEL: INFO
-      LANGSMITH_TRACING: "false"
+      # LANGSMITH_TRACING comes from the mounted .env (LLM analysis, guards, online evals)
       HF_HUB_OFFLINE: "1"   # BGE-M3 comes from the mounted cache; never download at run time
     volumes:
       # BGE-M3 weights (~2 GB) from the host cache: `make pipeline-up` fetches them once if missing.
