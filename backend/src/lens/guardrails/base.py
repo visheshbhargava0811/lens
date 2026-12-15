@@ -8,11 +8,12 @@ from collections.abc import Callable
 from functools import wraps
 from typing import Any, Literal, ParamSpec, cast
 
-from langsmith import Client, traceable
+from langsmith import traceable
 from langsmith.run_helpers import get_current_run_tree
 from pydantic import BaseModel, Field
 
 from lens.core.settings import get_settings
+from lens.core.tracing import create_feedback
 
 P = ParamSpec("P")
 Action = Literal["allow", "block", "redact", "retry", "route_to_review", "abstain"]
@@ -39,7 +40,7 @@ def traced_guard(guard_id: str, stage: str) -> Callable[[Callable[P, GuardResult
                 rt.add_metadata({"guard": guard_id, "passed": res.passed, "action": res.action, "reason": res.reason})
                 res.run_id = str(rt.id)
                 if get_settings().langsmith_tracing:
-                    Client().create_feedback(
+                    create_feedback(
                         rt.id, key=f"guard.{guard_id}", score=1.0 if res.passed else 0.0, comment=res.reason
                     )
             return res
